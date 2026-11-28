@@ -2,6 +2,18 @@ import { useEffect, useState } from 'react'
 import { KIDS, UI } from './content'
 import type { Lang } from './content'
 
+/** Classic blue (S) / red (N) horseshoe magnet with white tips – replaces the red 🧲 emoji. */
+function MagnetGlyph() {
+  return (
+    <svg viewBox="0 0 32 32" width="1.15em" height="1.15em" aria-hidden="true" style={{ verticalAlign: '-0.15em' }}>
+      <path d="M6 4h7v13a3 3 0 0 0 3 3V27A10 10 0 0 1 6 17z" fill="#42a5f5" />
+      <path d="M26 4h-7v13a3 3 0 0 1-3 3V27A10 10 0 0 0 26 17z" fill="#ef5350" />
+      <rect x="6" y="4" width="7" height="5" fill="#e6edf3" />
+      <rect x="19" y="4" width="7" height="5" fill="#e6edf3" />
+    </svg>
+  )
+}
+
 const speechOk = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 
 /** Text-to-speech helper using the browser's built-in voices. */
@@ -112,7 +124,7 @@ export function KidsExplain({ levelId, lang }: { levelId: string; lang: Lang }) 
         {k.points.map((p) => (
           <article key={p.title}>
             <span className="kids-icon" aria-hidden="true">
-              {p.icon}
+              {p.icon === '🧲' ? <MagnetGlyph /> : p.icon}
             </span>
             <h4>{p.title}</h4>
             <p>{p.text}</p>
