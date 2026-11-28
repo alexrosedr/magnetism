@@ -404,7 +404,6 @@ export default function MagnetLevel() {
   const [xray, setXray] = useState(false)
   const [flow, setFlow] = useState(true)
   const probe = useRef({ x: 0.5, y: 0.17 })
-  const drag = useRef<'probe' | 'rotate' | null>(null)
   const size = useRef({ w: 1, h: 1 })
   const cache = useRef<{ key: string; segs: Seg[] }>({ key: '', segs: [] })
   const filings = useMemo(() => {
@@ -548,25 +547,33 @@ export default function MagnetLevel() {
     300,
   )
 
-  // The compass stays where it is; dragging anywhere on the canvas rotates the magnet.
+  // The compass stays where it is. Only a real drag rotates the magnet, and it turns relative to where the
+  // finger started, so a plain touch/tap never changes the rotation and the magnet never jumps.
+  const dragStart = useRef<{ x: number; y: number; angle: number; deg: number; moved: boolean } | null>(null)
+  const pointerAngle = (p: { x: number; y: number }) => {
+    const { w, h } = size.current
+    return (-Math.atan2(p.y - h / 2, p.x - w / 2) * 180) / Math.PI
+  }
   const onDown = (e: RPointerEvent<HTMLCanvasElement>) => {
-    drag.current = 'rotate'
+    const p = evtPos(e)
+    dragStart.current = { x: p.x, y: p.y, angle: pointerAngle(p), deg, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
-    rotateTo(evtPos(e))
   }
   const onMove = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (drag.current) rotateTo(evtPos(e))
-  }
-  const rotateTo = (p: { x: number; y: number }) => {
-    const { w, h } = size.current
-    const a = Math.atan2(p.y - h / 2, p.x - w / 2)
-    // horseshoe: its slider 0° means "opening down", so add 90° to make the opening face the finger
-    let d = Math.round((-a * 180) / Math.PI) + (shape === 'horseshoe' ? 90 : 0)
-    if (d > 180) d -= 360
+    const st = dragStart.current
+    if (!st) return
+    const p = evtPos(e)
+    if (!st.moved) {
+      if (Math.hypot(p.x - st.x, p.y - st.y) < 10) return
+      st.moved = true
+      st.angle = pointerAngle(p) // start turning from here – no jump
+    }
+    let d = Math.round(st.deg + (pointerAngle(p) - st.angle))
+    d = ((((d + 180) % 360) + 360) % 360) - 180
     setDeg(d)
   }
   const onUp = () => {
-    drag.current = null
+    dragStart.current = null
   }
 
   return (
