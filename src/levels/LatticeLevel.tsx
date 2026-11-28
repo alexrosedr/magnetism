@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DragSlider from '../lib/DragSlider'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng } from '../lib/draw'
 
@@ -232,11 +233,11 @@ export default function LatticeLevel() {
         <div className="controls">
           <label className="slider">
             <span>Temperature k·T = {T.toFixed(2)} |J|</span>
-            <input type="range" min={0} max={3} step={0.05} value={T} onChange={(e) => setT(+e.target.value)} />
+            <DragSlider min={0} max={3} step={0.05} value={T} onChange={setT} />
           </label>
           <label className="slider">
             <span>Applied field (↑) {hf.toFixed(2)}</span>
-            <input type="range" min={-1} max={1} step={0.05} value={hf} onChange={(e) => setHf(+e.target.value)} />
+            <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={setHf} />
           </label>
           <button onClick={() => init(sim, mode)}>Reset order</button>
         </div>

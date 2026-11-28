@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import DragSlider from '../lib/DragSlider'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, mixColor, clamp } from '../lib/draw'
 
@@ -200,15 +201,15 @@ export default function WallLevel() {
         </div>
         <label className="slider">
           <span>Exchange stiffness A = {aM.toFixed(2)} × Fe</span>
-          <input type="range" min={0.25} max={4} step={0.05} value={aM} onChange={(e) => setAM(+e.target.value)} />
+          <DragSlider min={0.25} max={4} step={0.05} value={aM} onChange={setAM} />
         </label>
         <label className="slider">
           <span>Anisotropy K = {kM.toFixed(2)} × Fe</span>
-          <input type="range" min={0.25} max={4} step={0.05} value={kM} onChange={(e) => setKM(+e.target.value)} />
+          <DragSlider min={0.25} max={4} step={0.05} value={kM} onChange={setKM} />
         </label>
         <label className="slider">
           <span>Applied field (along ↑) {hf.toFixed(2)}</span>
-          <input type="range" min={-1} max={1} step={0.05} value={hf} onChange={(e) => setHf(+e.target.value)} />
+          <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={setHf} />
         </label>
         <label className="check">
           <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} /> Crystal defects (pinning sites)

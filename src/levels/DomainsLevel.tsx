@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DragSlider from '../lib/DragSlider'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, clear, label, makeRng } from '../lib/draw'
 
@@ -221,22 +222,21 @@ export default function DomainsLevel() {
           <span>
             Temperature {tr.toFixed(2)} × T<sub>c</sub>
           </span>
-          <input type="range" min={0.1} max={2} step={0.01} value={tr} onChange={(e) => set.tr(+e.target.value)} />
+          <DragSlider min={0.1} max={2} step={0.01} value={tr} onChange={set.tr} />
         </label>
         <label className="slider">
           <span>Applied field h = {hf.toFixed(2)}</span>
-          <input type="range" min={-HMAX} max={HMAX} step={0.05} value={hf} onChange={(e) => set.h(+e.target.value)} />
+          <DragSlider min={-HMAX} max={HMAX} step={0.05} value={hf} onChange={set.h} />
         </label>
         <label className="slider">
           <span>Simulation speed {speed}</span>
-          <input
-            type="range"
+          <DragSlider
             min={1}
             max={8}
             value={speed}
-            onChange={(e) => {
-              sim.speed = +e.target.value
-              setSpeed(sim.speed)
+            onChange={(v) => {
+              sim.speed = v
+              setSpeed(v)
             }}
           />
         </label>

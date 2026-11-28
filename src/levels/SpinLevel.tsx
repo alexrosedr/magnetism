@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import DragSlider from '../lib/DragSlider'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng } from '../lib/draw'
 
@@ -152,11 +153,11 @@ function Precession() {
       <div className="controls">
         <label className="slider">
           <span>Magnetic field B = {B.toFixed(2)} T</span>
-          <input type="range" min={0} max={2} step={0.01} value={B} onChange={(e) => setB(+e.target.value)} />
+          <DragSlider min={0} max={2} step={0.01} value={B} onChange={setB} />
         </label>
         <label className="slider">
           <span>Spin tilt from B: {tiltDeg}°</span>
-          <input type="range" min={0} max={90} value={tiltDeg} onChange={(e) => setTilt(+e.target.value)} />
+          <DragSlider min={0} max={90} value={tiltDeg} onChange={setTilt} />
         </label>
       </div>
     </>

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as RPointerEvent } from 'react'
+import DragSlider from '../lib/DragSlider'
 import { useCanvas, evtPos, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng, clamp } from '../lib/draw'
 
@@ -613,12 +614,12 @@ export default function MagnetLevel() {
         </div>
         <label className="slider">
           <span>Rotation {deg}°</span>
-          <input type="range" min={-180} max={180} value={deg} onChange={(e) => setDeg(+e.target.value)} />
+          <DragSlider min={-180} max={180} value={deg} onChange={setDeg} />
         </label>
         {mode === 'lines' && (
           <label className="slider">
             <span>Field lines {count}</span>
-            <input type="range" min={6} max={36} value={count} onChange={(e) => setCount(+e.target.value)} />
+            <DragSlider min={6} max={36} value={count} onChange={setCount} />
           </label>
         )}
         {mode === 'lines' && (

@@ -814,3 +814,46 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 }
+
+/* Drag-only slider (touching the track does nothing; only dragging the thumb changes the value) */
+.dslider {
+  position: relative;
+  height: 36px;
+  touch-action: pan-y;
+  margin: 2px 0;
+}
+.dslider-rail,
+.dslider-fill {
+  position: absolute;
+  left: 0;
+  top: 15px;
+  height: 6px;
+  border-radius: 3px;
+}
+.dslider-rail {
+  right: 0;
+  background: linear-gradient(90deg, #3a4a63, #26324a);
+}
+.dslider-fill {
+  background: var(--amber);
+  opacity: 0.85;
+}
+.dslider-thumb {
+  position: absolute;
+  top: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 3px solid #1a1300;
+  box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.35);
+  cursor: grab;
+  touch-action: none;
+}
+.dslider-thumb:active {
+  cursor: grabbing;
+}
+.dslider-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
