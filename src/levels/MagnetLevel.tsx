@@ -541,29 +541,21 @@ export default function MagnetLevel() {
       const pct = (m / ref0) * 100
       const txt = inMag ? 'inside the magnet' : `|B| ≈ ${pct >= 10 ? pct.toFixed(0) : pct.toFixed(1)}% of pole value`
       label(ctx, txt, clamp(px, 90, w - 90), py + (py > h - 50 ? -34 : 34), { size: 12, align: 'center', bg: 'rgba(10,14,22,0.85)' })
-      label(ctx, isNarrow() ? 'Tap: place compass · drag: rotate magnet' : 'Tap anywhere to place the compass · drag to rotate the magnet', 10, h - 12, { size: 11, color: C.muted })
+      label(ctx, isNarrow() ? 'Drag to rotate the magnet' : 'Drag anywhere to rotate the magnet – watch the compass', 10, h - 12, { size: 11, color: C.muted })
     },
     isNarrow() ? 0.95 : 0.6,
     600,
     300,
   )
 
-  // Dragging rotates the magnet; a short tap/click puts the compass at that spot (the compass itself is not draggable).
-  const downAt = useRef<{ x: number; y: number } | null>(null)
+  // The compass stays where it is; dragging anywhere on the canvas rotates the magnet.
   const onDown = (e: RPointerEvent<HTMLCanvasElement>) => {
-    const p = evtPos(e)
-    downAt.current = p
     drag.current = 'rotate'
     e.currentTarget.setPointerCapture(e.pointerId)
+    rotateTo(evtPos(e))
   }
   const onMove = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (!drag.current) return
-    const p = evtPos(e)
-    if (downAt.current) {
-      if (Math.hypot(p.x - downAt.current.x, p.y - downAt.current.y) < 8) return // still a tap
-      downAt.current = null // it is a drag now
-    }
-    rotateTo(p)
+    if (drag.current) rotateTo(evtPos(e))
   }
   const rotateTo = (p: { x: number; y: number }) => {
     const { w, h } = size.current
@@ -573,13 +565,7 @@ export default function MagnetLevel() {
     if (d > 180) d -= 360
     setDeg(d)
   }
-  const onUp = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (downAt.current && e.type === 'pointerup') {
-      const { w, h } = size.current
-      const p = evtPos(e)
-      probe.current = { x: clamp(p.x / w, 0.03, 0.97), y: clamp(p.y / h, 0.04, 0.96) }
-    }
-    downAt.current = null
+  const onUp = () => {
     drag.current = null
   }
 
