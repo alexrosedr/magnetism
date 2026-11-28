@@ -1,133 +1,247 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import MagnetLevel from './levels/MagnetLevel'
+import DomainsLevel from './levels/DomainsLevel'
+import WallLevel from './levels/WallLevel'
+import LatticeLevel from './levels/LatticeLevel'
+import AtomLevel from './levels/AtomLevel'
+import SpinLevel from './levels/SpinLevel'
 
-const W = 800
-const H = 500
-const CX = W / 2
-const CY = H / 2
-
-type Vec = { x: number; y: number }
-
-// Field of a point dipole with moment angle `a` (radians), softened near the core.
-function field(p: Vec, a: number): Vec {
-  const dx = p.x - CX
-  const dy = p.y - CY
-  const r2 = dx * dx + dy * dy + 400
-  const r = Math.sqrt(r2)
-  const mx = Math.cos(a)
-  const my = Math.sin(a)
-  const mdotr = (mx * dx + my * dy) / r
-  const k = 1 / (r2 * r)
-  return { x: k * (3 * mdotr * (dx / r) - mx), y: k * (3 * mdotr * (dy / r) - my) }
+interface Level {
+  id: string
+  title: string
+  scale: string
+  lead: string
+  view: () => ReactNode
+  science: ReactNode
 }
 
-function draw(ctx: CanvasRenderingContext2D, angle: number, lines: number, needles: boolean) {
-  ctx.clearRect(0, 0, W, H)
+const LEVELS: Level[] = [
+  {
+    id: 'magnet',
+    title: 'Bar magnet',
+    scale: '~10 cm',
+    lead: 'Field lines leave the north pole and return to the south pole. Inside the magnet they continue from S back to N, so every B line is a closed loop – there are no magnetic monopoles.',
+    view: () => <MagnetLevel />,
+    science: (
+      <>
+        <p>
+          Field computed with the two-pole (Gilbert) model, which matches a uniformly magnetized bar closely outside the magnet. Far away the field falls off as 1/r³ – the
+          signature of a <b>magnetic dipole</b>.
+        </p>
+        <p>
+          The red end of a compass needle is its north pole: it points <i>along</i> B, i.e. towards the magnet’s south pole. (Earth’s geographic north is therefore a
+          magnetic south pole.)
+        </p>
+        <p>
+          Where does the field come from? Turn on <b>X-ray</b>: the bar is full of magnetization M – trillions of aligned atomic moments, almost all of them from{' '}
+          <b>electron spin</b>. Zoom in to see how they line up.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'domains',
+    title: 'Magnetic domains',
+    scale: '~10–100 µm',
+    lead: 'Inside iron, spins are aligned in regions called domains. Watch domains form as the metal cools below its Curie temperature, and trace a hysteresis loop as an external field pushes them around.',
+    view: () => <DomainsLevel />,
+    science: (
+      <>
+        <p>
+          This is a live <b>2D Ising model</b> (128 × 128 spins, Metropolis Monte Carlo). Each spin can only point up or down and feels its four neighbours through the
+          exchange energy −J·sᵢ·sⱼ plus the applied field. The model has an exact phase transition at T<sub>c</sub> = 2J / ln(1+√2) ≈ 2.269 J/k<sub>B</sub> (Onsager, 1944).
+        </p>
+        <p>
+          <b>Try:</b> “Cool through the Curie point” – above T<sub>c</sub> spins are disordered (paramagnet); below it, ordered patches appear and grow (coarsening).
+          “Hysteresis loop” sweeps the field: magnetization lags behind, because flipping a domain needs a nucleus to form first. The remaining M at h = 0 is the{' '}
+          <b>remanence</b> – why a magnet stays magnetized; the field needed to reach M = 0 is the <b>coercivity</b>.
+        </p>
+        <p className="muted">
+          Simplification: the Ising model only has exchange. In real magnets, equilibrium domains exist because of the long-range magnetostatic (stray-field) energy
+          sketched below. Real Curie temperatures: Fe 1043 K, Co 1388 K, Ni 627 K, Gd 292 K.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'wall',
+    title: 'Domain wall',
+    scale: '~10–100 nm',
+    lead: 'Two domains are not separated by a sharp jump. Across a domain wall the spins rotate gradually – a compromise between exchange (wants slow rotation) and anisotropy (wants spins along the easy axis).',
+    view: () => <WallLevel />,
+    science: (
+      <>
+        <p>
+          Exact profile of a 180° wall: θ(x) = 2·arctan(e<sup>x/δ</sup>) with δ = √(A/K). Exchange stiffness A tries to make the wall wide, anisotropy K tries to make it
+          thin. In the optimal wall both energy densities are equal at every point, and the wall energy is σ = 4√(AK). Iron values: A = 2.1×10⁻¹¹ J/m,
+          K₁ = 4.8×10⁴ J/m³ → width πδ ≈ 66 nm, a few hundred atoms.
+        </p>
+        <p>
+          <b>Bloch walls</b> (bulk) rotate the spins out of the plane so no magnetic charge appears on the wall; <b>Néel walls</b> (thin films) rotate in-plane.
+        </p>
+        <p>
+          <b>Try:</b> apply a field – the domain whose M is along the field grows as the wall moves. With defects on, the wall gets <b>pinned</b> until the field is
+          strong enough. Pinning is the microscopic origin of coercivity: hard magnets are engineered to pin walls strongly.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'lattice',
+    title: 'Crystal lattice',
+    scale: '~1 nm',
+    lead: 'Each atom carries a magnetic moment. Whether neighbours align parallel, antiparallel, or not at all is decided by the quantum-mechanical exchange interaction.',
+    view: () => <LatticeLevel />,
+    science: (
+      <>
+        <p>
+          Why do neighbouring spins care about each other? Not because of their magnetic dipole fields – that interaction is ~1000× too weak to survive room temperature.
+          The real reason is <b>exchange</b>: the Pauli principle forbids two electrons with parallel spin from sharing the same place, which changes their Coulomb
+          repulsion. The resulting energy difference behaves like −J·S<sub>i</sub>·S<sub>j</sub>, and in iron it is equivalent to a temperature of about 1000 K.
+        </p>
+        <p>
+          Simulation: classical planar spins on a square lattice, Metropolis Monte Carlo, with exchange J (sign set by the material type), temperature and an applied field.
+          Raise the temperature to watch thermal agitation destroy the order.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'atom',
+    title: 'Atom & molecule',
+    scale: '~0.1 nm',
+    lead: 'An atom’s moment comes from electrons that are not paired up. Hund’s rule makes electrons occupy separate orbitals with parallel spins first – that is why iron has four unpaired 3d electrons and neon has none.',
+    view: () => <AtomLevel />,
+    science: (
+      <>
+        <p>
+          Each electron has spin ½ and a magnetic moment of ≈1 Bohr magneton (μB = 9.274×10⁻²⁴ J/T). In a filled orbital the two spins are opposite (Pauli principle) and
+          their moments cancel. So only <b>unpaired</b> electrons count.
+        </p>
+        <p>
+          Unpaired electrons are necessary but not sufficient for magnetism: chromium has six, yet is not a magnet. Ferromagnetism also needs positive exchange between
+          neighbours – compare the lattice level.
+        </p>
+        <p className="muted">
+          Orbital motion also contributes a moment, but in 3d metals the crystal field largely “quenches” it, so spin dominates. In 4f metals (Nd, Gd) orbital moments
+          matter too.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'spin',
+    title: 'Electron spin',
+    scale: 'quantum',
+    lead: 'Spin is an intrinsic angular momentum of the electron. It makes the electron a tiny magnet, μ ≈ −g·μB·S/ħ – the moment points opposite to the spin because the electron is negatively charged.',
+    view: () => <SpinLevel />,
+    science: (
+      <>
+        <p>
+          In a field B, the spin does not simply snap into line: the torque μ×B makes it <b>precess</b> around B at f = gμB·B/h ≈ 28 GHz per tesla. For a spin ½ this
+          picture of the average spin ⟨S⟩ (the Bloch vector) is exact quantum mechanics. Electron spin resonance machines use ≈0.35 T and ≈9.8 GHz microwaves; MRI uses
+          the same physics with proton spins (42.6 MHz per tesla).
+        </p>
+        <p>
+          A measurement along B can only give two answers, m<sub>s</sub> = ±½, split in energy by ΔE = gμB·B (the Zeeman effect). The electron is <i>not</i> literally a
+          spinning ball – it behaves as a point particle that has angular momentum anyway.
+        </p>
+        <p>
+          <b>Closing the loop:</b> these spin moments → unpaired in atoms → aligned by exchange → organised into domains → the field of the bar magnet you started with.
+        </p>
+      </>
+    ),
+  },
+]
 
-  if (needles) {
-    for (let x = 40; x < W; x += 50) {
-      for (let y = 40; y < H; y += 50) {
-        const f = field({ x, y }, angle)
-        const mag = Math.hypot(f.x, f.y)
-        if (!mag || Math.hypot(x - CX, y - CY) < 70) continue
-        const ux = f.x / mag
-        const uy = f.y / mag
-        ctx.strokeStyle = '#30363d'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(x - ux * 10, y - uy * 10)
-        ctx.lineTo(x + ux * 10, y + uy * 10)
-        ctx.stroke()
-        ctx.fillStyle = '#f85149'
-        ctx.beginPath()
-        ctx.arc(x + ux * 10, y + uy * 10, 3, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-  }
-
-  // Field lines: integrate from points around the magnet in both directions.
-  ctx.strokeStyle = '#58a6ff'
-  ctx.lineWidth = 1.3
-  for (let i = 0; i < lines; i++) {
-    const t = (i / lines) * Math.PI * 2
-    for (const dir of [1, -1]) {
-      let p: Vec = { x: CX + Math.cos(t) * 55, y: CY + Math.sin(t) * 55 }
-      ctx.beginPath()
-      ctx.moveTo(p.x, p.y)
-      for (let s = 0; s < 600; s++) {
-        const f = field(p, angle)
-        const m = Math.hypot(f.x, f.y)
-        if (!m) break
-        p = { x: p.x + (dir * f.x / m) * 4, y: p.y + (dir * f.y / m) * 4 }
-        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) break
-        if (Math.hypot(p.x - CX, p.y - CY) < 40) break
-        ctx.lineTo(p.x, p.y)
-      }
-      ctx.stroke()
-    }
-  }
-
-  // Bar magnet
-  ctx.save()
-  ctx.translate(CX, CY)
-  ctx.rotate(angle)
-  ctx.fillStyle = '#f85149'
-  ctx.fillRect(0, -16, 40, 32)
-  ctx.fillStyle = '#58a6ff'
-  ctx.fillRect(-40, -16, 40, 32)
-  ctx.fillStyle = '#fff'
-  ctx.font = 'bold 18px system-ui'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('N', 20, 0)
-  ctx.fillText('S', -20, 0)
-  ctx.restore()
+function levelFromHash() {
+  const id = window.location.hash.replace('#', '')
+  const i = LEVELS.findIndex((l) => l.id === id)
+  return i >= 0 ? i : 0
 }
 
 export default function App() {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [deg, setDeg] = useState(0)
-  const [lines, setLines] = useState(12)
-  const [needles, setNeedles] = useState(true)
+  const [idx, setIdx] = useState(levelFromHash)
+  const [dir, setDir] = useState<'in' | 'out'>('in')
 
   useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (ctx) draw(ctx, (deg * Math.PI) / 180, lines, needles)
-  }, [deg, lines, needles])
+    const onHash = () => {
+      const i = levelFromHash()
+      setIdx((prev) => {
+        setDir(i >= prev ? 'in' : 'out')
+        return i
+      })
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
-  const onPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.buttons === 0 && e.pointerType === 'mouse') return
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * W - CX
-    const y = ((e.clientY - r.top) / r.height) * H - CY
-    setDeg(Math.round((Math.atan2(y, x) * 180) / Math.PI))
+  const go = (i: number) => {
+    if (i < 0 || i >= LEVELS.length || i === idx) return
+    setDir(i > idx ? 'in' : 'out')
+    setIdx(i)
+    history.replaceState(null, '', `#${LEVELS[i].id}`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  const lv = LEVELS[idx]
+  const prev = LEVELS[idx - 1]
+  const next = LEVELS[idx + 1]
 
   return (
     <div className="app">
-      <h1>Magnetism – bar magnet field</h1>
-      <canvas
-        ref={canvas}
-        width={W}
-        height={H}
-        onPointerDown={onPointer}
-        onPointerMove={onPointer}
-      />
-      <div className="controls">
-        <label>
-          Angle {deg}°
-          <input type="range" min={-180} max={180} value={deg} onChange={(e) => setDeg(+e.target.value)} />
-        </label>
-        <label>
-          Field lines {lines}
-          <input type="range" min={4} max={32} value={lines} onChange={(e) => setLines(+e.target.value)} />
-        </label>
-        <label>
-          <input type="checkbox" checked={needles} onChange={(e) => setNeedles(e.target.checked)} />
-          Compass needles
-        </label>
-      </div>
-      <p>Drag on the canvas to rotate the magnet.</p>
+      <header>
+        <h1>
+          Magnetism <span>from a bar magnet down to electron spin</span>
+        </h1>
+        <nav className="levels" aria-label="Zoom levels">
+          {LEVELS.map((l, i) => (
+            <button key={l.id} className={i === idx ? 'on' : i < idx ? 'past' : ''} onClick={() => go(i)} aria-current={i === idx ? 'step' : undefined}>
+              <small>{l.scale}</small>
+              {l.title}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main key={lv.id} className={`level zoom-${dir}`}>
+        <div className="level-head">
+          <div className="head-row">
+            <span className="depth">
+              Level {idx + 1} of {LEVELS.length} · scale {lv.scale}
+            </span>
+            {next && <button onClick={() => go(idx + 1)}>Zoom in ▸</button>}
+          </div>
+          <h2>{lv.title}</h2>
+          <p className="lead">{lv.lead}</p>
+        </div>
+        {lv.view()}
+        <details className="science" open>
+          <summary>The science</summary>
+          {lv.science}
+        </details>
+      </main>
+
+      <footer className="zoom-nav">
+        {prev ? (
+          <button onClick={() => go(idx - 1)}>
+            <small>Zoom out</small>◂ {prev.title}
+          </button>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <button className="primary" onClick={() => go(idx + 1)}>
+            <small>Zoom in ({next.scale})</small>
+            {next.title} ▸
+          </button>
+        ) : (
+          <button className="primary" onClick={() => go(0)}>
+            <small>Back to the start</small>Bar magnet ↺
+          </button>
+        )}
+      </footer>
     </div>
   )
 }
