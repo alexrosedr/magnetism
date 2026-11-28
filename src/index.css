@@ -340,3 +340,237 @@ canvas.interactive {
   color: #08101f;
   font-weight: 700;
 }
+
+/* ---------- UI/UX polish ---------- */
+header.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 -16px;
+  padding: 8px 16px 0;
+  background: rgba(7, 10, 16, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  background: linear-gradient(90deg, #ff8a80, #f0b429 45%, #7aa2f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand h1 span {
+  -webkit-text-fill-color: var(--muted);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.levels {
+  margin-top: 8px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.levels::-webkit-scrollbar {
+  display: none;
+}
+.levels button {
+  scroll-snap-align: center;
+  border-radius: 999px;
+  padding: 5px 14px 6px;
+  min-height: 44px;
+}
+.levels button small i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--text);
+  font-size: 0.62rem;
+  margin-right: 2px;
+}
+.levels button.on small i {
+  background: #1a1300;
+  color: var(--amber);
+}
+.levels button.past {
+  background: #121c2c;
+}
+.progress {
+  height: 3px;
+  background: var(--line);
+  margin: 4px -16px 0;
+}
+.progress div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--north), var(--amber), var(--accent));
+  transition: width 0.5s ease;
+}
+
+.level {
+  margin-top: 14px;
+}
+.level-head h2 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  letter-spacing: -0.01em;
+}
+.head-nav {
+  display: inline-flex;
+  gap: 6px;
+}
+.head-row button.ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+  font-weight: 500;
+}
+.tips {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tips li {
+  font-size: 0.8rem;
+  padding: 4px 10px 4px 26px;
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.1);
+  border: 1px solid rgba(240, 180, 41, 0.35);
+  color: #f5d27a;
+  position: relative;
+}
+.tips li::before {
+  content: '💡';
+  position: absolute;
+  left: 8px;
+  font-size: 0.75rem;
+}
+
+.stage canvas {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(122, 162, 247, 0.06);
+}
+.stage .controls {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.seg {
+  background: #0b111b;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  min-height: 36px;
+}
+.seg button:hover {
+  background: var(--panel-2);
+}
+.seg button.on {
+  background: var(--amber);
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 30px;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #3a4a63, #26324a);
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 3px solid #1a1300;
+  box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.35);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #3a4a63;
+}
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 3px solid #1a1300;
+}
+.slider span {
+  font-variant-numeric: tabular-nums;
+}
+
+.science summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.science summary::-webkit-details-marker {
+  display: none;
+}
+.science summary::before {
+  content: '🔬';
+}
+.science summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.science[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.zoom-nav button {
+  flex: 1 1 0;
+  max-width: 48%;
+  padding: 10px 14px;
+}
+.kbd-hint {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+@media (hover: none) {
+  .kbd-hint {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .brand h1 span {
+    display: none;
+  }
+  .stage .controls {
+    padding: 8px;
+  }
+  .slider {
+    min-width: 100%;
+  }
+  .tips li:nth-child(n + 3) {
+    display: none;
+  }
+}

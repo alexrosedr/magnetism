@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import MagnetLevel from './levels/MagnetLevel'
 import DomainsLevel from './levels/DomainsLevel'
@@ -161,9 +161,41 @@ function levelFromHash() {
   return i >= 0 ? i : 0
 }
 
+const TIPS: Record<string, string[]> = {
+  magnet: ['Drag the compass around the magnet', 'Switch to “Iron filings”', 'Turn on X-ray to see M inside'],
+  domains: ['Press ❄ Cool through the Curie point', 'Then press ↻ Hysteresis loop', 'Push the temperature above Tc'],
+  wall: ['Raise the anisotropy K – the wall gets thinner', 'Apply a field and watch the wall get pinned', 'Compare Bloch and Néel walls'],
+  lattice: ['Heat the ferromagnet to k·T ≈ 1.5', 'Try Antiferromagnet: zero net M', 'Watch a Spin wave'],
+  atom: ['Compare Fe, Cu and Gd', 'Press ▶ Replay filling', 'Open the Molecule tab: why O₂ is magnetic'],
+  spin: ['Change B and watch the precession speed', 'Open Stern–Gerlach and switch to Classical'],
+}
+
+const SCIENCE_KEY = 'magnetism.scienceOpen'
+function initialScienceOpen() {
+  try {
+    const v = localStorage.getItem(SCIENCE_KEY)
+    if (v !== null) return v === '1'
+  } catch {
+    /* storage unavailable */
+  }
+  return window.innerWidth >= 820
+}
+
+function MagnetIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+      <path d="M6 4h7v13a3 3 0 0 0 6 0V4h7v13a10 10 0 0 1-20 0z" fill="#ef5350" />
+      <rect x="6" y="4" width="7" height="5" fill="#e6edf3" />
+      <rect x="19" y="4" width="7" height="5" fill="#e6edf3" />
+    </svg>
+  )
+}
+
 export default function App() {
   const [idx, setIdx] = useState(levelFromHash)
   const [dir, setDir] = useState<'in' | 'out'>('in')
+  const [scienceOpen, setScienceOpen] = useState(initialScienceOpen)
+  const navRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const onHash = () => {
@@ -177,6 +209,12 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // keep the active level chip visible in the scrollable nav
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]')
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [idx])
+
   const go = (i: number) => {
     if (i < 0 || i >= LEVELS.length || i === idx) return
     setDir(i > idx ? 'in' : 'out')
@@ -184,25 +222,55 @@ export default function App() {
     history.replaceState(null, '', `#${LEVELS[i].id}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  const idxRef = useRef(idx)
+  useEffect(() => {
+    idxRef.current = idx
+  }, [idx])
+  const goRef = useRef(go)
+  useEffect(() => {
+    goRef.current = go
+  })
+
+  // ← / → keys move between zoom levels (ignored while typing or using a slider)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key === 'ArrowRight') goRef.current(idxRef.current + 1)
+      if (e.key === 'ArrowLeft') goRef.current(idxRef.current - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const lv = LEVELS[idx]
   const prev = LEVELS[idx - 1]
   const next = LEVELS[idx + 1]
+  const progress = (idx / (LEVELS.length - 1)) * 100
 
   return (
     <div className="app">
-      <header>
-        <h1>
-          Magnetism <span>from a bar magnet down to electron spin</span>
-        </h1>
-        <nav className="levels" aria-label="Zoom levels">
+      <header className="top">
+        <div className="brand">
+          <MagnetIcon />
+          <h1>
+            Magnetism <span>from a bar magnet down to electron spin</span>
+          </h1>
+        </div>
+        <nav className="levels" aria-label="Zoom levels" ref={navRef}>
           {LEVELS.map((l, i) => (
             <button key={l.id} className={i === idx ? 'on' : i < idx ? 'past' : ''} onClick={() => go(i)} aria-current={i === idx ? 'step' : undefined}>
-              <small>{l.scale}</small>
+              <small>
+                <i>{i + 1}</i> {l.scale}
+              </small>
               {l.title}
             </button>
           ))}
         </nav>
+        <div className="progress" aria-hidden="true">
+          <div style={{ width: `${progress}%` }} />
+        </div>
       </header>
 
       <main key={lv.id} className={`level zoom-${dir}`}>
@@ -211,14 +279,38 @@ export default function App() {
             <span className="depth">
               Level {idx + 1} of {LEVELS.length} · scale {lv.scale}
             </span>
-            {next && <button onClick={() => go(idx + 1)}>Zoom in ▸</button>}
+            <span className="head-nav">
+              {prev && (
+                <button className="ghost" onClick={() => go(idx - 1)} aria-label={`Zoom out to ${prev.title}`}>
+                  ◂ Out
+                </button>
+              )}
+              {next && <button onClick={() => go(idx + 1)}>Zoom in ▸</button>}
+            </span>
           </div>
           <h2>{lv.title}</h2>
           <p className="lead">{lv.lead}</p>
+          <ul className="tips" aria-label="Things to try">
+            {TIPS[lv.id].map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         </div>
-        {lv.view()}
-        <details className="science" open>
-          <summary>The science</summary>
+        <section className="stage">{lv.view()}</section>
+        <details
+          className="science"
+          open={scienceOpen}
+          onToggle={(e) => {
+            const o = (e.currentTarget as HTMLDetailsElement).open
+            setScienceOpen(o)
+            try {
+              localStorage.setItem(SCIENCE_KEY, o ? '1' : '0')
+            } catch {
+              /* ignore */
+            }
+          }}
+        >
+          <summary>The science behind it</summary>
           {lv.science}
         </details>
       </main>
@@ -226,7 +318,7 @@ export default function App() {
       <footer className="zoom-nav">
         {prev ? (
           <button onClick={() => go(idx - 1)}>
-            <small>Zoom out</small>◂ {prev.title}
+            <small>Zoom out ({prev.scale})</small>◂ {prev.title}
           </button>
         ) : (
           <span />
@@ -242,6 +334,7 @@ export default function App() {
           </button>
         )}
       </footer>
+      <p className="kbd-hint">Tip: use ← → keys to zoom between levels</p>
     </div>
   )
 }
