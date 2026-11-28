@@ -541,35 +541,45 @@ export default function MagnetLevel() {
       const pct = (m / ref0) * 100
       const txt = inMag ? 'inside the magnet' : `|B| ≈ ${pct >= 10 ? pct.toFixed(0) : pct.toFixed(1)}% of pole value`
       label(ctx, txt, clamp(px, 90, w - 90), py + (py > h - 50 ? -34 : 34), { size: 12, align: 'center', bg: 'rgba(10,14,22,0.85)' })
-      label(ctx, isNarrow() ? 'Drag compass · drag elsewhere to rotate' : 'Drag the compass · drag anywhere else to rotate the magnet', 10, h - 12, { size: 11, color: C.muted })
+      label(ctx, isNarrow() ? 'Tap: place compass · drag: rotate magnet' : 'Tap anywhere to place the compass · drag to rotate the magnet', 10, h - 12, { size: 11, color: C.muted })
     },
     isNarrow() ? 0.95 : 0.6,
     600,
     300,
   )
 
+  // Dragging rotates the magnet; a short tap/click puts the compass at that spot (the compass itself is not draggable).
+  const downAt = useRef<{ x: number; y: number } | null>(null)
   const onDown = (e: RPointerEvent<HTMLCanvasElement>) => {
     const p = evtPos(e)
-    const { w, h } = size.current
-    drag.current = Math.hypot(p.x - probe.current.x * w, p.y - probe.current.y * h) < 40 ? 'probe' : 'rotate'
+    downAt.current = p
+    drag.current = 'rotate'
     e.currentTarget.setPointerCapture(e.pointerId)
-    onMove(e)
   }
   const onMove = (e: RPointerEvent<HTMLCanvasElement>) => {
     if (!drag.current) return
     const p = evtPos(e)
-    const { w, h } = size.current
-    if (drag.current === 'probe') {
-      probe.current = { x: clamp(p.x / w, 0.03, 0.97), y: clamp(p.y / h, 0.04, 0.96) }
-    } else {
-      const a = Math.atan2(p.y - h / 2, p.x - w / 2)
-      // horseshoe: its slider 0° means "opening down", so add 90° to make the opening face the finger
-      let d = Math.round((-a * 180) / Math.PI) + (shape === 'horseshoe' ? 90 : 0)
-      if (d > 180) d -= 360
-      setDeg(d)
+    if (downAt.current) {
+      if (Math.hypot(p.x - downAt.current.x, p.y - downAt.current.y) < 8) return // still a tap
+      downAt.current = null // it is a drag now
     }
+    rotateTo(p)
   }
-  const onUp = () => {
+  const rotateTo = (p: { x: number; y: number }) => {
+    const { w, h } = size.current
+    const a = Math.atan2(p.y - h / 2, p.x - w / 2)
+    // horseshoe: its slider 0° means "opening down", so add 90° to make the opening face the finger
+    let d = Math.round((-a * 180) / Math.PI) + (shape === 'horseshoe' ? 90 : 0)
+    if (d > 180) d -= 360
+    setDeg(d)
+  }
+  const onUp = (e: RPointerEvent<HTMLCanvasElement>) => {
+    if (downAt.current && e.type === 'pointerup') {
+      const { w, h } = size.current
+      const p = evtPos(e)
+      probe.current = { x: clamp(p.x / w, 0.03, 0.97), y: clamp(p.y / h, 0.04, 0.96) }
+    }
+    downAt.current = null
     drag.current = null
   }
 

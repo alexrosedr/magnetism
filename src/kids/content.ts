@@ -67,7 +67,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         {
           icon: '💪',
           title: 'Stronger up close',
-          text: 'Near the poles the lines are crowded together: the force is strong. Far away they spread out: the force is weak. Move the compass and watch the number change.',
+          text: 'Near the poles the lines are crowded together: the force is strong. Far away they spread out: the force is weak. Place the compass in different spots and watch the number change.',
         },
         {
           icon: '🧲',
@@ -81,10 +81,10 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         },
       ],
       tryIt: [
-        'Drag the compass all around the magnet. Where does the red tip point?',
+        'Tap on different spots around the magnet to put the compass there. Where does the red tip point?',
         'Tap “Iron filings” – this is what you see when you sprinkle iron dust on paper above a magnet.',
         'Turn on “X-ray”: inside the magnet, all the little arrows point the same way!',
-        'Tap “Horseshoe”: where is the field strongest? Move the compass to find out.',
+        'Tap “Horseshoe”: where is the field strongest? Tap around to find out.',
       ],
       funFact:
         'The Earth is a giant magnet. Its magnetic field protects us from dangerous particles from the Sun – and it makes the colourful Northern Lights in the sky!',
@@ -115,7 +115,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         {
           icon: '💪',
           title: 'Nah dran ist es stärker',
-          text: 'In der Nähe der Pole liegen die Linien dicht beieinander: Die Kraft ist stark. Weiter weg liegen sie weit auseinander: Die Kraft ist schwach. Schieb den Kompass herum und schau, wie sich die Zahl ändert.',
+          text: 'In der Nähe der Pole liegen die Linien dicht beieinander: Die Kraft ist stark. Weiter weg liegen sie weit auseinander: Die Kraft ist schwach. Setz den Kompass an verschiedene Stellen und schau, wie sich die Zahl ändert.',
         },
         {
           icon: '🧲',
@@ -129,10 +129,10 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         },
       ],
       tryIt: [
-        'Zieh den Kompass einmal ganz um den Magneten herum. Wohin zeigt die rote Spitze?',
+        'Tippe auf verschiedene Stellen rund um den Magneten, um den Kompass dorthin zu setzen. Wohin zeigt die rote Spitze?',
         'Tippe auf „Iron filings“ (Eisenspäne) – so sieht es aus, wenn man Eisenpulver auf ein Blatt über einem Magneten streut.',
         'Schalte „X-ray“ (Röntgenblick) ein: Im Magneten zeigen alle kleinen Pfeile in dieselbe Richtung!',
-        'Tippe auf „Horseshoe“ (Hufeisen): Wo ist das Feld am stärksten? Finde es mit dem Kompass heraus.',
+        'Tippe auf „Horseshoe“ (Hufeisen): Wo ist das Feld am stärksten? Tippe herum und finde es heraus.',
       ],
       funFact:
         'Die Erde ist ein riesiger Magnet. Ihr Magnetfeld schützt uns vor gefährlichen Teilchen von der Sonne – und es sorgt für die bunten Polarlichter am Himmel!',

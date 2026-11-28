@@ -169,7 +169,7 @@ function levelFromHash() {
 }
 
 const TIPS: Record<string, string[]> = {
-  magnet: ['Drag the compass around the magnet', 'Switch to “Iron filings”', 'Try the Horseshoe shape', 'Turn on X-ray to see M inside'],
+  magnet: ['Tap around the magnet to place the compass, drag to rotate', 'Switch to “Iron filings”', 'Try the Horseshoe shape', 'Turn on X-ray to see M inside'],
   domains: ['Press ❄ Cool through the Curie point', 'Then press ↻ Hysteresis loop', 'Push the temperature above Tc'],
   wall: ['Raise the anisotropy K – the wall gets thinner', 'Apply a field and watch the wall get pinned', 'Compare Bloch and Néel walls'],
   lattice: ['Heat the ferromagnet to k·T ≈ 1.5', 'Try Antiferromagnet: zero net M', 'Watch a Spin wave'],
@@ -250,7 +250,8 @@ function save(key: string, v: string) {
 function MagnetIcon() {
   return (
     <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-      <path d="M6 4h7v13a3 3 0 0 0 6 0V4h7v13a10 10 0 0 1-20 0z" fill="#ef5350" />
+      <path d="M6 4h7v13a3 3 0 0 0 3 3V27A10 10 0 0 1 6 17z" fill="#42a5f5" />
+      <path d="M26 4h-7v13a3 3 0 0 1-3 3V27A10 10 0 0 0 26 17z" fill="#ef5350" />
       <rect x="6" y="4" width="7" height="5" fill="#e6edf3" />
       <rect x="19" y="4" width="7" height="5" fill="#e6edf3" />
     </svg>
