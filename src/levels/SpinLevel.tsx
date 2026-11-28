@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import DragSlider from '../lib/DragSlider'
+import { emit } from '../kids/progress'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng } from '../lib/draw'
 
@@ -153,7 +154,10 @@ function Precession() {
       <div className="controls">
         <label className="slider">
           <span>Magnetic field B = {B.toFixed(2)} T</span>
-          <DragSlider min={0} max={2} step={0.01} value={B} onChange={setB} />
+          <DragSlider min={0} max={2} step={0.01} value={B} onChange={(v) => {
+              setB(v)
+              emit('spin', 'B')
+            }} />
         </label>
         <label className="slider">
           <span>Spin tilt from B: {tiltDeg}°</span>
@@ -267,7 +271,10 @@ function SternGerlach() {
           <button className={quantum ? 'on' : ''} onClick={() => setQuantum(true)}>
             Quantum (what nature does)
           </button>
-          <button className={!quantum ? 'on' : ''} onClick={() => setQuantum(false)}>
+          <button className={!quantum ? 'on' : ''} onClick={() => {
+              setQuantum(false)
+              emit('spin', 'classical')
+            }}>
             Classical spinning magnets
           </button>
         </div>

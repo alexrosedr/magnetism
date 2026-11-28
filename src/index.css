@@ -877,3 +877,12 @@ input[type='range']::-moz-range-thumb {
 .kids-fact .read.small {
   margin-top: 8px;
 }
+
+/* "Try it!" boxes tick themselves when the child does the task */
+.kids-try label {
+  pointer-events: none;
+  cursor: default;
+}
+.kids-try input:checked {
+  animation: pop 0.4s ease-out;
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DragSlider from '../lib/DragSlider'
+import { emit } from '../kids/progress'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng } from '../lib/draw'
 
@@ -216,6 +217,7 @@ export default function LatticeLevel() {
               onClick={() => {
                 init(sim, m.id)
                 setMode(m.id)
+                if (m.id === 'antiferro') emit('lattice', 'antiferro')
               }}
             >
               {m.name}
@@ -233,11 +235,17 @@ export default function LatticeLevel() {
         <div className="controls">
           <label className="slider">
             <span>Temperature k·T = {T.toFixed(2)} |J|</span>
-            <DragSlider min={0} max={3} step={0.05} value={T} onChange={setT} />
+            <DragSlider min={0} max={3} step={0.05} value={T} onChange={(v) => {
+                setT(v)
+                if (v >= 1) emit('lattice', 'hot')
+              }} />
           </label>
           <label className="slider">
             <span>Applied field (↑) {hf.toFixed(2)}</span>
-            <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={setHf} />
+            <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={(v) => {
+                setHf(v)
+                if (mode === 'para' && v !== 0) emit('lattice', 'paraField')
+              }} />
           </label>
           <button onClick={() => init(sim, mode)}>Reset order</button>
         </div>

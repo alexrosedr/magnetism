@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { emit } from '../kids/progress'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label } from '../lib/draw'
 
@@ -78,7 +79,10 @@ export default function AtomLevel() {
           <button role="tab" aria-selected={tab === 'atom'} className={tab === 'atom' ? 'on' : ''} onClick={() => setTab('atom')}>
             Atom: Hund’s rule
           </button>
-          <button role="tab" aria-selected={tab === 'mol'} className={tab === 'mol' ? 'on' : ''} onClick={() => setTab('mol')}>
+          <button role="tab" aria-selected={tab === 'mol'} className={tab === 'mol' ? 'on' : ''} onClick={() => {
+              setTab('mol')
+              emit('atom', 'molecule')
+            }}>
             Molecule: O₂ vs N₂
           </button>
         </div>
@@ -198,12 +202,18 @@ function AtomView() {
       <div className="controls">
         <div className="seg wrap" role="group" aria-label="Element">
           {ELS.map((e) => (
-            <button key={e.sym} className={sym === e.sym ? 'on' : ''} onClick={() => setSym(e.sym)} title={e.name}>
+            <button key={e.sym} className={sym === e.sym ? 'on' : ''} onClick={() => {
+                setSym(e.sym)
+                emit('atom', `el:${e.sym}`)
+              }} title={e.name}>
               {e.sym}
             </button>
           ))}
         </div>
-        <button onClick={() => (anim.current.sym = '')}>▶ Replay filling</button>
+        <button onClick={() => {
+            anim.current.sym = ''
+            emit('atom', 'replay')
+          }}>▶ Replay filling</button>
       </div>
       <div className="canvas-wrap">
         <canvas ref={ref} />

@@ -8,6 +8,7 @@ import AtomLevel from './levels/AtomLevel'
 import SpinLevel from './levels/SpinLevel'
 import { KidsExplain, KidsIntro, LangSwitch } from './kids/KidsPanels'
 import type { Lang } from './kids/content'
+import { emit } from './kids/progress'
 
 interface Level {
   id: string
@@ -166,7 +167,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || el.getAttribute('role') === 'slider')) return
       if (e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'ArrowRight') goRef.current(idxRef.current + 1)
       if (e.key === 'ArrowLeft') goRef.current(idxRef.current - 1)
@@ -247,7 +248,13 @@ export default function App() {
             {titleOf(next.id)} ▸
           </button>
         ) : (
-          <button className="primary" onClick={() => go(0)}>
+          <button
+            className="primary"
+            onClick={() => {
+              emit('spin', 'restart')
+              go(0)
+            }}
+          >
             <small>{t.restart}</small>
             {t.restartTitle}
           </button>

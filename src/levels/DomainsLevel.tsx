@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DragSlider from '../lib/DragSlider'
+import { emit } from '../kids/progress'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, clear, label, makeRng } from '../lib/draw'
 
@@ -194,6 +195,7 @@ export default function DomainsLevel() {
 
   const set = {
     tr: (v: number) => {
+      if (v >= 1.3) emit('domains', 'hot')
       sim.tr = v
       sim.anneal = false
       setAnneal(false)
@@ -245,6 +247,7 @@ export default function DomainsLevel() {
         <button
           className={anneal ? 'on' : ''}
           onClick={() => {
+            emit('domains', 'cool')
             sim.tr = 1.6
             sim.anneal = true
             sim.auto = false
@@ -262,6 +265,7 @@ export default function DomainsLevel() {
           onClick={() => {
             sim.auto = !sim.auto
             if (sim.auto) {
+              emit('domains', 'hyst')
               sim.phase = Math.asin(Math.max(-1, Math.min(1, sim.h / HMAX)))
               if (sim.tr > 0.8) {
                 sim.tr = 0.55

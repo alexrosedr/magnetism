@@ -1,6 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { KIDS, UI } from './content'
 import type { Lang } from './content'
+import { useTaskStatus } from './progress'
 
 /** Classic blue (S) / red (N) horseshoe magnet with white tips – replaces the red 🧲 emoji. */
 function MagnetGlyph() {
@@ -99,7 +100,7 @@ function ReadAloud({ id, lang, text, small }: { id: string; lang: Lang; text: st
 export function KidsIntro({ levelId, lang, setLang, isLast }: { levelId: string; lang: Lang; setLang: (l: Lang) => void; isLast: boolean }) {
   const k = KIDS[levelId][lang]
   const ui = UI[lang]
-  const [done, setDone] = useState<boolean[]>(() => k.tryIt.map(() => false))
+  const done = useTaskStatus(levelId)
   const all = done.every(Boolean)
   useStopOnChange(`${levelId}-${lang}`)
   return (
@@ -125,7 +126,7 @@ export function KidsIntro({ levelId, lang, setLang, isLast }: { levelId: string;
           {k.tryIt.map((t, i) => (
             <li key={i}>
               <label className={done[i] ? 'ticked' : ''}>
-                <input type="checkbox" checked={done[i] ?? false} onChange={(e) => setDone((d) => d.map((v, j) => (j === i ? e.target.checked : v)))} />
+                <input type="checkbox" checked={done[i] ?? false} readOnly tabIndex={-1} aria-label={done[i] ? 'done' : 'not done yet'} />
                 <span>{t}</span>
               </label>
             </li>

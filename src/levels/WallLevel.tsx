@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import DragSlider from '../lib/DragSlider'
+import { emit } from '../kids/progress'
 import { useCanvas, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, mixColor, clamp } from '../lib/draw'
 
@@ -49,6 +50,7 @@ export default function WallLevel() {
         }
       }
       s.x0 = clamp(nx, -WIN / 2 + 30, WIN / 2 - 30)
+      if (s.pinned) emit('wall', 'pinned')
 
       clear(ctx, w, h)
       const pad = 18
@@ -201,15 +203,24 @@ export default function WallLevel() {
         </div>
         <label className="slider">
           <span>Exchange stiffness A = {aM.toFixed(2)} × Fe</span>
-          <DragSlider min={0.25} max={4} step={0.05} value={aM} onChange={setAM} />
+          <DragSlider min={0.25} max={4} step={0.05} value={aM} onChange={(v) => {
+              setAM(v)
+              if (v >= 1.3) emit('wall', 'abig')
+            }} />
         </label>
         <label className="slider">
           <span>Anisotropy K = {kM.toFixed(2)} × Fe</span>
-          <DragSlider min={0.25} max={4} step={0.05} value={kM} onChange={setKM} />
+          <DragSlider min={0.25} max={4} step={0.05} value={kM} onChange={(v) => {
+              setKM(v)
+              if (v >= 1.3) emit('wall', 'kbig')
+            }} />
         </label>
         <label className="slider">
           <span>Applied field (along ↑) {hf.toFixed(2)}</span>
-          <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={setHf} />
+          <DragSlider min={-1} max={1} step={0.05} value={hf} onChange={(v) => {
+              setHf(v)
+              if (v >= 0.2) emit('wall', 'field')
+            }} />
         </label>
         <label className="check">
           <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} /> Crystal defects (pinning sites)

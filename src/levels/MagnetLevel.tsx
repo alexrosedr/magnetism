@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as RPointerEvent } from 'react'
 import DragSlider from '../lib/DragSlider'
+import { emit } from '../kids/progress'
 import { useCanvas, evtPos, isNarrow } from '../lib/useCanvas'
 import { C, arrow, clear, label, makeRng, clamp } from '../lib/draw'
 
@@ -569,6 +570,7 @@ export default function MagnetLevel() {
       st.moved = true
       st.angle = pointerAngle(p) // start turning from here – no jump
     }
+    emit('magnet', 'rotate')
     let d = Math.round(st.deg + (pointerAngle(p) - st.angle))
     d = ((((d + 180) % 360) + 360) % 360) - 180
     setDeg(d)
@@ -594,6 +596,7 @@ export default function MagnetLevel() {
           <button className={shape === 'horseshoe' ? 'on' : ''} onClick={() => {
               if (shape === 'horseshoe') return
               setShape('horseshoe')
+              emit('magnet', 'horseshoe')
               probe.current = { x: 0.8, y: 0.22 }
             }} aria-pressed={shape === 'horseshoe'}>
             ∩ Horseshoe
@@ -607,14 +610,20 @@ export default function MagnetLevel() {
               ['compass', 'Compass grid'],
             ] as const
           ).map(([id, name]) => (
-            <button key={id} className={mode === id ? 'on' : ''} onClick={() => setMode(id)}>
+            <button key={id} className={mode === id ? 'on' : ''} onClick={() => {
+                setMode(id)
+                if (id === 'filings') emit('magnet', 'filings')
+              }}>
               {name}
             </button>
           ))}
         </div>
         <label className="slider">
           <span>Rotation {deg}°</span>
-          <DragSlider min={-180} max={180} value={deg} onChange={setDeg} />
+          <DragSlider min={-180} max={180} value={deg} onChange={(v) => {
+              setDeg(v)
+              emit('magnet', 'rotate')
+            }} />
         </label>
         {mode === 'lines' && (
           <label className="slider">
@@ -628,7 +637,10 @@ export default function MagnetLevel() {
           </label>
         )}
         <label className="check">
-          <input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> X-ray: magnetization inside
+          <input type="checkbox" checked={xray} onChange={(e) => {
+              setXray(e.target.checked)
+              if (e.target.checked) emit('magnet', 'xray')
+            }} /> X-ray: magnetization inside
         </label>
       </div>
     </>
