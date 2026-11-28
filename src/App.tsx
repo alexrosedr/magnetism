@@ -36,6 +36,11 @@ const LEVELS: Level[] = [
           magnetic south pole.)
         </p>
         <p>
+          <b>Horseshoe magnet:</b> the same magnetization bent into a U and running along the curve. Then ∇·M = 0 inside and M·n = 0 on the side walls, so the only
+          magnetic poles are the two end faces (modelled here as charge distributed across each face). Because both poles face the same way and sit close together, the field
+          is concentrated in and just beyond the gap – the basic idea of a magnetic circuit with an air gap, as used in motors and generators.
+        </p>
+        <p>
           Where does the field come from? Turn on <b>X-ray</b>: the bar is full of magnetization M – trillions of aligned atomic moments, almost all of them from{' '}
           <b>electron spin</b>. Zoom in to see how they line up.
         </p>
@@ -164,7 +169,7 @@ function levelFromHash() {
 }
 
 const TIPS: Record<string, string[]> = {
-  magnet: ['Drag the compass around the magnet', 'Switch to “Iron filings”', 'Turn on X-ray to see M inside'],
+  magnet: ['Drag the compass around the magnet', 'Switch to “Iron filings”', 'Try the Horseshoe shape', 'Turn on X-ray to see M inside'],
   domains: ['Press ❄ Cool through the Curie point', 'Then press ↻ Hysteresis loop', 'Push the temperature above Tc'],
   wall: ['Raise the anisotropy K – the wall gets thinner', 'Apply a field and watch the wall get pinned', 'Compare Bloch and Néel walls'],
   lattice: ['Heat the ferromagnet to k·T ≈ 1.5', 'Try Antiferromagnet: zero net M', 'Watch a Spin wave'],

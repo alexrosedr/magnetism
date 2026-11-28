@@ -70,6 +70,11 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
           text: 'Near the poles the lines are crowded together: the force is strong. Far away they spread out: the force is weak. Move the compass and watch the number change.',
         },
         {
+          icon: '🧲',
+          title: 'The horseshoe magnet',
+          text: 'Bend a bar magnet into a U and you get a horseshoe magnet. Now North and South sit right next to each other. The field lines jump across the short gap between the two ends – so the force there is extra strong. Great for picking up nails!',
+        },
+        {
           icon: '🔍',
           title: 'What is inside?',
           text: 'A magnet is full of tiny arrows that all point from S to N. We will zoom in and find out what these arrows are!',
@@ -79,6 +84,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         'Drag the compass all around the magnet. Where does the red tip point?',
         'Tap “Iron filings” – this is what you see when you sprinkle iron dust on paper above a magnet.',
         'Turn on “X-ray”: inside the magnet, all the little arrows point the same way!',
+        'Tap “Horseshoe”: where is the field strongest? Move the compass to find out.',
       ],
       funFact:
         'The Earth is a giant magnet. Its magnetic field protects us from dangerous particles from the Sun – and it makes the colourful Northern Lights in the sky!',
@@ -86,6 +92,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         ['Magnetic field', 'the invisible zone around a magnet where it can push or pull'],
         ['Pole', 'an end of a magnet, where the force is strongest'],
         ['Field line', 'a line that shows which way a compass needle would point'],
+        ['Horseshoe magnet', 'a magnet bent into a U, so both poles are close together'],
       ],
     },
     de: {
@@ -111,6 +118,11 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
           text: 'In der Nähe der Pole liegen die Linien dicht beieinander: Die Kraft ist stark. Weiter weg liegen sie weit auseinander: Die Kraft ist schwach. Schieb den Kompass herum und schau, wie sich die Zahl ändert.',
         },
         {
+          icon: '🧲',
+          title: 'Der Hufeisenmagnet',
+          text: 'Biegt man einen Stabmagneten zu einem U, bekommt man einen Hufeisenmagneten. Jetzt liegen Nordpol und Südpol direkt nebeneinander. Die Feldlinien springen über die kurze Lücke zwischen den beiden Enden – deshalb ist die Kraft dort besonders stark. Super zum Hochheben von Nägeln!',
+        },
+        {
           icon: '🔍',
           title: 'Was ist da drin?',
           text: 'Ein Magnet ist voller winziger Pfeile, die alle von S nach N zeigen. Wir zoomen hinein und finden heraus, was diese Pfeile sind!',
@@ -120,6 +132,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         'Zieh den Kompass einmal ganz um den Magneten herum. Wohin zeigt die rote Spitze?',
         'Tippe auf „Iron filings“ (Eisenspäne) – so sieht es aus, wenn man Eisenpulver auf ein Blatt über einem Magneten streut.',
         'Schalte „X-ray“ (Röntgenblick) ein: Im Magneten zeigen alle kleinen Pfeile in dieselbe Richtung!',
+        'Tippe auf „Horseshoe“ (Hufeisen): Wo ist das Feld am stärksten? Finde es mit dem Kompass heraus.',
       ],
       funFact:
         'Die Erde ist ein riesiger Magnet. Ihr Magnetfeld schützt uns vor gefährlichen Teilchen von der Sonne – und es sorgt für die bunten Polarlichter am Himmel!',
@@ -127,6 +140,7 @@ export const KIDS: Record<string, Record<Lang, KidsText>> = {
         ['Magnetfeld', 'die unsichtbare Zone um einen Magneten, in der er ziehen oder drücken kann'],
         ['Pol', 'ein Ende des Magneten, wo die Kraft am stärksten ist'],
         ['Feldlinie', 'eine Linie, die zeigt, wohin eine Kompassnadel zeigen würde'],
+        ['Hufeisenmagnet', 'ein zu einem U gebogener Magnet – beide Pole liegen nah beieinander'],
       ],
     },
   },
