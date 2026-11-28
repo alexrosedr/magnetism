@@ -6,6 +6,8 @@ import WallLevel from './levels/WallLevel'
 import LatticeLevel from './levels/LatticeLevel'
 import AtomLevel from './levels/AtomLevel'
 import SpinLevel from './levels/SpinLevel'
+import { KidsExplain, KidsIntro, LangSwitch } from './kids/KidsPanels'
+import type { Lang } from './kids/content'
 
 interface Level {
   id: string
@@ -170,15 +172,74 @@ const TIPS: Record<string, string[]> = {
   spin: ['Change B and watch the precession speed', 'Open Stern–Gerlach and switch to Classical'],
 }
 
-const SCIENCE_KEY = 'magnetism.scienceOpen'
-function initialScienceOpen() {
+/** Interface text for the main (kids) mode in both languages. */
+const CHROME: Record<Lang, Record<string, string>> = {
+  en: {
+    subtitle: 'from a bar magnet down to electron spin',
+    level: 'Level',
+    of: 'of',
+    scale: 'size',
+    zoomIn: 'Zoom in ▸',
+    out: '◂ Out',
+    zoomOut: 'Zoom out',
+    zoomInTo: 'Zoom in',
+    restart: 'Back to the start',
+    restartTitle: 'Bar magnet ↺',
+    science: 'For grown-ups: the science behind it',
+    kids: '🧒 Kids',
+    expert: '🎓 Expert',
+    keys: 'Tip: use the ← → keys to zoom between levels',
+  },
+  de: {
+    subtitle: 'vom Stabmagneten bis zum Elektronenspin',
+    level: 'Stufe',
+    of: 'von',
+    scale: 'Größe',
+    zoomIn: 'Reinzoomen ▸',
+    out: '◂ Raus',
+    zoomOut: 'Rauszoomen',
+    zoomInTo: 'Reinzoomen',
+    restart: 'Zurück zum Anfang',
+    restartTitle: 'Stabmagnet ↺',
+    science: 'Für Erwachsene: die Physik dahinter (Englisch)',
+    kids: '🧒 Kinder',
+    expert: '🎓 Profi',
+    keys: 'Tipp: Mit den Tasten ← → wechselst du die Stufe',
+  },
+}
+
+const TITLES_DE: Record<string, string> = {
+  magnet: 'Stabmagnet',
+  domains: 'Magnetische Domänen',
+  wall: 'Domänenwand',
+  lattice: 'Kristallgitter',
+  atom: 'Atom & Molekül',
+  spin: 'Elektronenspin',
+}
+const TITLES_KIDS_EN: Record<string, string> = {
+  magnet: 'Bar magnet',
+  domains: 'Magnet teams',
+  wall: 'Domain wall',
+  lattice: 'Atoms in rows',
+  atom: 'Atom & molecule',
+  spin: 'Electron spin',
+}
+
+function load<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
-    const v = localStorage.getItem(SCIENCE_KEY)
-    if (v !== null) return v === '1'
+    const v = localStorage.getItem(key)
+    if (v && (allowed as readonly string[]).includes(v)) return v as T
   } catch {
     /* storage unavailable */
   }
-  return window.innerWidth >= 820
+  return fallback
+}
+function save(key: string, v: string) {
+  try {
+    localStorage.setItem(key, v)
+  } catch {
+    /* ignore */
+  }
 }
 
 function MagnetIcon() {
@@ -194,8 +255,32 @@ function MagnetIcon() {
 export default function App() {
   const [idx, setIdx] = useState(levelFromHash)
   const [dir, setDir] = useState<'in' | 'out'>('in')
-  const [scienceOpen, setScienceOpen] = useState(initialScienceOpen)
+  const [mode, setModeState] = useState<'kids' | 'expert'>(() => load('magnetism.mode', ['kids', 'expert'] as const, 'kids'))
+  const [lang, setLangState] = useState<Lang>(() =>
+    load('magnetism.lang', ['en', 'de'] as const, typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en'),
+  )
+  const [scienceOpen, setScienceOpen] = useState(() => load('magnetism.scienceOpen2', ['1', '0'] as const, '0') === '1')
   const navRef = useRef<HTMLElement>(null)
+
+  const kids = mode === 'kids'
+  // Kids mode is the main mode and follows the chosen language; expert mode is English.
+  const L: Lang = kids ? lang : 'en'
+  const t = CHROME[L]
+  const titleOf = (id: string, fallback: string) => (L === 'de' ? TITLES_DE[id] : kids ? TITLES_KIDS_EN[id] : fallback)
+
+  const setMode = (m: 'kids' | 'expert') => {
+    setModeState(m)
+    save('magnetism.mode', m)
+  }
+  const setLang = (l: Lang) => {
+    setLangState(l)
+    save('magnetism.lang', l)
+  }
+
+  useEffect(() => {
+    document.documentElement.lang = L
+    document.title = L === 'de' ? 'Magnetismus – vom Magneten bis zum Elektronenspin' : 'Magnetism – from magnet to electron spin'
+  }, [L])
 
   useEffect(() => {
     const onHash = () => {
@@ -234,8 +319,8 @@ export default function App() {
   // ← / → keys move between zoom levels (ignored while typing or using a slider)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'ArrowRight') goRef.current(idxRef.current + 1)
       if (e.key === 'ArrowLeft') goRef.current(idxRef.current - 1)
@@ -250,21 +335,32 @@ export default function App() {
   const progress = (idx / (LEVELS.length - 1)) * 100
 
   return (
-    <div className="app">
+    <div className={`app ${kids ? 'mode-kids' : 'mode-expert'}`}>
       <header className="top">
         <div className="brand">
           <MagnetIcon />
           <h1>
-            Magnetism <span>from a bar magnet down to electron spin</span>
+            {L === 'de' ? 'Magnetismus' : 'Magnetism'} <span>{t.subtitle}</span>
           </h1>
+          <div className="brand-tools">
+            {kids && <LangSwitch lang={lang} setLang={setLang} />}
+            <div className="seg mode" role="group" aria-label="Mode">
+              <button className={kids ? 'on' : ''} onClick={() => setMode('kids')} aria-pressed={kids}>
+                {t.kids}
+              </button>
+              <button className={!kids ? 'on' : ''} onClick={() => setMode('expert')} aria-pressed={!kids}>
+                {t.expert}
+              </button>
+            </div>
+          </div>
         </div>
         <nav className="levels" aria-label="Zoom levels" ref={navRef}>
           {LEVELS.map((l, i) => (
             <button key={l.id} className={i === idx ? 'on' : i < idx ? 'past' : ''} onClick={() => go(i)} aria-current={i === idx ? 'step' : undefined}>
               <small>
-                <i>{i + 1}</i> {l.scale}
+                <i>{i + 1}</i> {l.scale === 'quantum' && L === 'de' ? 'Quanten' : l.scale}
               </small>
-              {l.title}
+              {titleOf(l.id, l.title)}
             </button>
           ))}
         </nav>
@@ -277,64 +373,78 @@ export default function App() {
         <div className="level-head">
           <div className="head-row">
             <span className="depth">
-              Level {idx + 1} of {LEVELS.length} · scale {lv.scale}
+              {t.level} {idx + 1} {t.of} {LEVELS.length} · {t.scale} {lv.scale === 'quantum' && L === 'de' ? 'Quanten' : lv.scale}
             </span>
             <span className="head-nav">
               {prev && (
-                <button className="ghost" onClick={() => go(idx - 1)} aria-label={`Zoom out to ${prev.title}`}>
-                  ◂ Out
+                <button className="ghost" onClick={() => go(idx - 1)} aria-label={`${t.zoomOut}: ${titleOf(prev.id, prev.title)}`}>
+                  {t.out}
                 </button>
               )}
-              {next && <button onClick={() => go(idx + 1)}>Zoom in ▸</button>}
+              {next && <button onClick={() => go(idx + 1)}>{t.zoomIn}</button>}
             </span>
           </div>
-          <h2>{lv.title}</h2>
-          <p className="lead">{lv.lead}</p>
-          <ul className="tips" aria-label="Things to try">
-            {TIPS[lv.id].map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
+          {!kids && (
+            <>
+              <h2>{lv.title}</h2>
+              <p className="lead">{lv.lead}</p>
+              <ul className="tips" aria-label="Things to try">
+                {TIPS[lv.id].map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
+        {kids && <KidsIntro levelId={lv.id} lang={lang} setLang={setLang} isLast={!next} />}
         <section className="stage">{lv.view()}</section>
+        {kids && <KidsExplain levelId={lv.id} lang={lang} />}
         <details
           className="science"
-          open={scienceOpen}
+          open={kids ? scienceOpen : true}
           onToggle={(e) => {
+            if (!kids) return
             const o = (e.currentTarget as HTMLDetailsElement).open
             setScienceOpen(o)
-            try {
-              localStorage.setItem(SCIENCE_KEY, o ? '1' : '0')
-            } catch {
-              /* ignore */
-            }
+            save('magnetism.scienceOpen2', o ? '1' : '0')
           }}
         >
-          <summary>The science behind it</summary>
-          {lv.science}
+          <summary>{kids ? t.science : 'The science behind it'}</summary>
+          {kids && (
+            <p className="lead" lang="en">
+              {lv.lead}
+            </p>
+          )}
+          <div lang="en">{lv.science}</div>
         </details>
       </main>
 
       <footer className="zoom-nav">
         {prev ? (
           <button onClick={() => go(idx - 1)}>
-            <small>Zoom out ({prev.scale})</small>◂ {prev.title}
+            <small>
+              {t.zoomOut} ({prev.scale === 'quantum' && L === 'de' ? 'Quanten' : prev.scale})
+            </small>
+            ◂ {titleOf(prev.id, prev.title)}
           </button>
         ) : (
           <span />
         )}
         {next ? (
           <button className="primary" onClick={() => go(idx + 1)}>
-            <small>Zoom in ({next.scale})</small>
-            {next.title} ▸
+            <small>
+              {t.zoomInTo} ({next.scale === 'quantum' && L === 'de' ? 'Quanten' : next.scale})
+            </small>
+            {titleOf(next.id, next.title)} ▸
           </button>
         ) : (
           <button className="primary" onClick={() => go(0)}>
-            <small>Back to the start</small>Bar magnet ↺
+            <small>{t.restart}</small>
+            {t.restartTitle}
           </button>
         )}
       </footer>
-      <p className="kbd-hint">Tip: use ← → keys to zoom between levels</p>
+      <p className="kbd-hint">{t.keys}</p>
     </div>
   )
 }

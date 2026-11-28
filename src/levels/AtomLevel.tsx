@@ -102,8 +102,8 @@ function AtomView() {
       clear(ctx, w, h)
       const narrow = w < 560
       const ax = narrow ? w / 2 : w * 0.27
-      const ay = narrow ? h * 0.25 : h / 2
-      const R = narrow ? Math.min(w * 0.42, h * 0.23) : Math.min(w * 0.24, h * 0.44)
+      const ay = narrow ? h * 0.24 : h / 2
+      const R = narrow ? Math.min(w * 0.38, h * 0.2) : Math.min(w * 0.24, h * 0.44)
 
       // --- schematic atom ---
       const nSh = el.shells.length
@@ -156,7 +156,7 @@ function AtomView() {
 
       // --- orbital boxes ---
       const bx0 = narrow ? 16 : w * 0.56
-      let by = narrow ? h * 0.53 : h * 0.18
+      let by = narrow ? h * 0.57 : h * 0.18
       const bw = narrow ? Math.min(30, (w - 80) / 7) : Math.min(32, (w * 0.42 - 50) / 7)
       const bh = bw * 1.15
       label(ctx, `${el.name} (${el.sym}): ${el.config}`, bx0, by - 18, { size: 14, weight: 700 })
