@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { KIDS, UI } from './content'
 import type { Lang } from './content'
 
@@ -16,34 +16,60 @@ function MagnetGlyph() {
 
 const speechOk = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 
-/** Text-to-speech helper using the browser's built-in voices. */
-function useSpeech(lang: Lang) {
-  const [speaking, setSpeaking] = useState(false)
+/** Shared text-to-speech state: only one section is read at a time; the others show "Read aloud" again. */
+let currentId: string | null = null
+const listeners = new Set<() => void>()
+const setCurrent = (id: string | null) => {
+  currentId = id
+  listeners.forEach((l) => l())
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+function speak(id: string, text: string, lang: Lang) {
+  if (!speechOk()) return
+  const s = window.speechSynthesis
+  const wasThis = currentId === id
+  s.cancel()
+  if (wasThis) {
+    setCurrent(null)
+    return
+  }
+  const u = new SpeechSynthesisUtterance(text.replace(/[→↺↻❄▶]/g, ' ').replace(/[“”„]/g, ''))
+  u.lang = lang === 'de' ? 'de-DE' : 'en-GB'
+  u.rate = 0.92
+  const voice = s.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang))
+  if (voice) u.voice = voice
+  const done = () => {
+    if (currentId === id) setCurrent(null)
+  }
+  u.onend = done
+  u.onerror = done
+  setCurrent(id)
+  s.speak(u)
+}
+
+function useSpeaking(id: string) {
+  return useSyncExternalStore(
+    subscribe,
+    () => currentId === id,
+    () => false,
+  )
+}
+
+/** Stop talking when the level or language changes. */
+function useStopOnChange(key: string) {
   useEffect(
     () => () => {
       if (speechOk()) window.speechSynthesis.cancel()
+      setCurrent(null)
     },
-    [lang],
+    [key],
   )
-  const toggle = (text: string) => {
-    if (!speechOk()) return
-    const s = window.speechSynthesis
-    s.cancel()
-    if (speaking) {
-      setSpeaking(false)
-      return
-    }
-    const u = new SpeechSynthesisUtterance(text.replace(/[→↺↻❄▶]/g, ' ').replace(/[“”„]/g, ''))
-    u.lang = lang === 'de' ? 'de-DE' : 'en-GB'
-    u.rate = 0.92
-    const voice = s.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang))
-    if (voice) u.voice = voice
-    u.onend = () => setSpeaking(false)
-    u.onerror = () => setSpeaking(false)
-    setSpeaking(true)
-    s.speak(u)
-  }
-  return { speaking, toggle, supported: speechOk() }
 }
 
 export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
@@ -59,11 +85,11 @@ export function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) =
   )
 }
 
-function ReadAloud({ lang, text }: { lang: Lang; text: string }) {
-  const { speaking, toggle, supported } = useSpeech(lang)
-  if (!supported) return null
+function ReadAloud({ id, lang, text, small }: { id: string; lang: Lang; text: string; small?: boolean }) {
+  const speaking = useSpeaking(id)
+  if (!speechOk()) return null
   return (
-    <button className="read" onClick={() => toggle(text)} aria-pressed={speaking}>
+    <button className={`read${small ? ' small' : ''}`} onClick={() => speak(id, text, lang)} aria-pressed={speaking} aria-label={`${speaking ? UI[lang].stop : UI[lang].read}: ${text.slice(0, 40)}`}>
       {speaking ? `⏹ ${UI[lang].stop}` : `🔊 ${UI[lang].read}`}
     </button>
   )
@@ -75,12 +101,13 @@ export function KidsIntro({ levelId, lang, setLang, isLast }: { levelId: string;
   const ui = UI[lang]
   const [done, setDone] = useState<boolean[]>(() => k.tryIt.map(() => false))
   const all = done.every(Boolean)
+  useStopOnChange(`${levelId}-${lang}`)
   return (
     <section className="kids" lang={lang} aria-label={ui.kids}>
       <div className="kids-bar">
         <span className="kids-badge">🧒 {ui.kids}</span>
         <span className="kids-tools">
-          <ReadAloud lang={lang} text={`${k.title}. ${k.size} ${k.intro}`} />
+          <ReadAloud id={`${levelId}-intro`} lang={lang} text={`${k.title}. ${k.size} ${k.intro}`} />
           <LangSwitch lang={lang} setLang={setLang} />
         </span>
       </div>
@@ -90,7 +117,10 @@ export function KidsIntro({ levelId, lang, setLang, isLast }: { levelId: string;
       </p>
       <p className="kids-intro">{k.intro}</p>
       <div className="kids-try">
-        <b>🧪 {ui.tryIt}</b>
+        <div className="kids-sec-head">
+          <b>🧪 {ui.tryIt}</b>
+          <ReadAloud small id={`${levelId}-try`} lang={lang} text={`${ui.tryIt}. ${k.tryIt.join(' ')}`} />
+        </div>
         <ul>
           {k.tryIt.map((t, i) => (
             <li key={i}>
@@ -111,13 +141,13 @@ export function KidsIntro({ levelId, lang, setLang, isLast }: { levelId: string;
 export function KidsExplain({ levelId, lang }: { levelId: string; lang: Lang }) {
   const k = KIDS[levelId][lang]
   const ui = UI[lang]
-  const speech = `${ui.how}. ${k.points.map((p) => `${p.title}. ${p.text}`).join(' ')} ${ui.funFact} ${k.funFact}`
+  useStopOnChange(`${levelId}-${lang}-x`)
   return (
     <section className="kids kids-explain" lang={lang} aria-label={ui.how}>
       <div className="kids-bar">
         <span className="kids-badge">🧒 {ui.how}</span>
         <span className="kids-tools">
-          <ReadAloud lang={lang} text={speech} />
+          <ReadAloud id={`${levelId}-all`} lang={lang} text={`${ui.how}. ${k.points.map((p) => `${p.title}. ${p.text}`).join(' ')} ${ui.funFact} ${k.funFact}`} />
         </span>
       </div>
       <div className="kids-points">
@@ -128,14 +158,21 @@ export function KidsExplain({ levelId, lang }: { levelId: string; lang: Lang }) 
             </span>
             <h4>{p.title}</h4>
             <p>{p.text}</p>
+            <ReadAloud small id={`${levelId}-p-${p.title}`} lang={lang} text={`${p.title}. ${p.text}`} />
           </article>
         ))}
       </div>
       <div className="kids-fact">
         <b>🤩 {ui.funFact}</b> {k.funFact}
+        <div>
+          <ReadAloud small id={`${levelId}-fact`} lang={lang} text={`${ui.funFact} ${k.funFact}`} />
+        </div>
       </div>
       <div className="kids-words">
-        <b>📖 {ui.words}</b>
+        <div className="kids-sec-head">
+          <b>📖 {ui.words}</b>
+          <ReadAloud small id={`${levelId}-words`} lang={lang} text={`${ui.words}. ${k.words.map(([w, d]) => `${w}: ${d}`).join('. ')}`} />
+        </div>
         <dl>
           {k.words.map(([w, d]) => (
             <div key={w}>
