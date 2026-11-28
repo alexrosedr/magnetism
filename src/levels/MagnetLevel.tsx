@@ -169,6 +169,69 @@ function toSeg(pts: number[]): Seg {
   return { pts, cum, len: cum[cum.length - 1] }
 }
 
+/**
+ * Horseshoe seeds: walk a contour just outside the whole magnet outline and place seeds at equal
+ * steps of outgoing (N pass) or incoming (S pass) flux B·n. Line density then follows the real flux,
+ * including leakage through the side walls of the legs, not only through the pole faces.
+ */
+function fluxSeeds(g: Geo, out: boolean, n: number): [number, number][] {
+  const d = 1.5
+  const ds = 2
+  const ro = g.W / 2
+  const ri = ro - g.t
+  const samples: { u: number; v: number; nu: number; nv: number }[] = []
+  const line = (u0: number, v0: number, u1: number, v1: number, nu: number, nv: number) => {
+    const len = Math.hypot(u1 - u0, v1 - v0)
+    const k = Math.max(1, Math.round(len / ds))
+    for (let i = 0; i < k; i++) {
+      const f = (i + 0.5) / k
+      samples.push({ u: u0 + (u1 - u0) * f, v: v0 + (v1 - v0) * f, nu, nv })
+    }
+  }
+  const arc = (r: number, inward: boolean) => {
+    if (r <= 0) return
+    const k = Math.max(4, Math.round((Math.PI * r) / ds))
+    for (let i = 0; i < k; i++) {
+      const th = Math.PI / 2 + (Math.PI * (i + 0.5)) / k
+      const c = Math.cos(th)
+      const sn = Math.sin(th)
+      samples.push({ u: g.uc + r * c, v: r * sn, nu: inward ? -c : c, nv: inward ? -sn : sn })
+    }
+  }
+  for (const sg of [-1, 1]) {
+    line(g.H / 2 + d, sg * ro, g.H / 2 + d, sg * ri, 1, 0) // pole face
+    line(g.uc, sg * (ro + d), g.H / 2, sg * (ro + d), 0, sg) // outer wall
+    line(g.uc, sg * (ri - d), g.H / 2, sg * (ri - d), 0, -sg) // inner wall
+  }
+  arc(ro + d, false)
+  arc(ri - d, true)
+  const ca = Math.cos(g.a)
+  const sa = Math.sin(g.a)
+  const pts: { x: number; y: number; f: number }[] = []
+  let total = 0
+  for (const p of samples) {
+    const [x, y] = toScreen(g.cx, g.cy, g.a, p.u, p.v)
+    const nx = p.nu * ca - p.nv * sa
+    const ny = p.nu * sa + p.nv * ca
+    const [bx, by] = field(g, x, y)
+    const flux = Math.max(0, (out ? 1 : -1) * (bx * nx + by * ny)) * ds
+    total += flux
+    pts.push({ x, y, f: flux })
+  }
+  const seeds: [number, number][] = []
+  if (total <= 0) return seeds
+  let acc = 0
+  let next = 0.5
+  for (const p of pts) {
+    acc += (p.f / total) * n
+    while (acc >= next && seeds.length < n) {
+      seeds.push([p.x, p.y])
+      next += 1
+    }
+  }
+  return seeds
+}
+
 function trace(g: Geo, count: number): Seg[] {
   const segs: Seg[] = []
   const step = Math.max(1.5, g.size / 90)
@@ -177,10 +240,9 @@ function trace(g: Geo, count: number): Seg[] {
   // (traced backwards along −B; kept only if they did not come from N, to avoid duplicates).
   for (const fromN of [true, false]) {
     const [px, py] = fromN ? g.nSeed : g.sSeed
-    const [tx, ty] = fromN ? g.sSeed : g.nSeed
     const sign = fromN ? 1 : -1
     const targets = g.charges.filter((c) => (fromN ? c.q < 0 : c.q > 0))
-    const hitR = Math.max(step * 1.5, g.shape === 'horseshoe' ? g.t * 0.12 : 0)
+    const hitR = step * 1.5
     // Seeds. Bar: a small circle around the pole charge. Horseshoe: points spread evenly just outside
     // the pole face, so line density follows the flux that actually leaves (or enters) the face.
     const seeds: [number, number][] = []
@@ -190,12 +252,7 @@ function trace(g: Geo, count: number): Seg[] {
         seeds.push([px + g.seedR * Math.cos(phi), py + g.seedR * Math.sin(phi)])
       }
     } else {
-      const n = Math.max(4, Math.round(count * 0.6))
-      const vc = fromN ? -(g.W / 2 - g.t / 2) : g.W / 2 - g.t / 2
-      for (let k = 0; k < n; k++) {
-        const v = vc + ((k + 0.5) / n - 0.5) * g.t * 0.96
-        seeds.push(toScreen(g.cx, g.cy, g.a, g.H / 2 + 1.5, v))
-      }
+      seeds.push(...fluxSeeds(g, fromN, Math.round(count * 1.2)))
     }
     for (const [sx0, sy0] of seeds) {
       let x = sx0
@@ -219,7 +276,7 @@ function trace(g: Geo, count: number): Seg[] {
         x += (b2x / m2) * step
         y += (b2y / m2) * step
         const ins = inside(g, x, y)
-        if (targets.some((c) => Math.hypot(x - c.x, y - c.y) < hitR) || (g.shape === 'horseshoe' && ins && Math.hypot(x - tx, y - ty) < g.t * 0.75)) {
+        if (g.shape === 'horseshoe' ? ins : targets.some((c) => Math.hypot(x - c.x, y - c.y) < hitR)) {
           reachedOther = true
           break
         }
@@ -330,9 +387,10 @@ function drawHorseshoe(ctx: CanvasRenderingContext2D, g: Geo, xray: boolean) {
   const fs = Math.max(12, Math.min(20, g.t * 0.55))
   const [nx, ny] = toScreen(g.cx, g.cy, g.a, g.H / 2 - g.t * 1.05, -(g.W / 2 - g.t / 2))
   const [sx, sy] = toScreen(g.cx, g.cy, g.a, g.H / 2 - g.t * 1.05, g.W / 2 - g.t / 2)
-  label(ctx, 'N', nx, ny, { size: fs, weight: 800, align: 'center' })
-  label(ctx, 'S', sx, sy, { size: fs, weight: 800, align: 'center' })
-  if (xray) {
+  if (!xray) {
+    label(ctx, 'N', nx, ny, { size: fs, weight: 800, align: 'center' })
+    label(ctx, 'S', sx, sy, { size: fs, weight: 800, align: 'center' })
+  } else {
     const [mx, my] = toScreen(g.cx, g.cy, g.a, g.uc - g.W / 2 - 16, 0)
     label(ctx, 'M (S → round → N)', mx, my, { size: 12, align: 'center', color: '#fff', bg: 'rgba(10,14,22,0.7)' })
   }
@@ -505,7 +563,10 @@ export default function MagnetLevel() {
       probe.current = { x: clamp(p.x / w, 0.03, 0.97), y: clamp(p.y / h, 0.04, 0.96) }
     } else {
       const a = Math.atan2(p.y - h / 2, p.x - w / 2)
-      setDeg(Math.round((-a * 180) / Math.PI))
+      // horseshoe: its slider 0° means "opening down", so add 90° to make the opening face the finger
+      let d = Math.round((-a * 180) / Math.PI) + (shape === 'horseshoe' ? 90 : 0)
+      if (d > 180) d -= 360
+      setDeg(d)
     }
   }
   const onUp = () => {
@@ -520,12 +581,14 @@ export default function MagnetLevel() {
       <div className="controls">
         <div className="seg" role="group" aria-label="Magnet shape">
           <button className={shape === 'bar' ? 'on' : ''} onClick={() => {
+              if (shape === 'bar') return
               setShape('bar')
               probe.current = { x: 0.5, y: 0.17 }
             }} aria-pressed={shape === 'bar'}>
             ▬ Bar
           </button>
           <button className={shape === 'horseshoe' ? 'on' : ''} onClick={() => {
+              if (shape === 'horseshoe') return
               setShape('horseshoe')
               probe.current = { x: 0.8, y: 0.22 }
             }} aria-pressed={shape === 'horseshoe'}>
